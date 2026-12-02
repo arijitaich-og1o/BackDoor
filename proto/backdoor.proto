@@ -1,0 +1,49 @@
+syntax = "proto3";
+package backdoor.v1;
+
+service BackdoorDetector {
+  // Statically scan a model file or model directory on the server's disk.
+  rpc ScanPath(ScanPathRequest) returns (Report);
+  // Behaviourally probe a live model (local server or hosted API).
+  rpc ProbeModel(ProbeModelRequest) returns (Report);
+}
+
+message ScanPathRequest {
+  string path = 1;
+  bool deep = 2; // also compute per-tensor weight statistics
+}
+
+message ProbeModelRequest {
+  string provider = 1;     // "openai" (any OpenAI-compatible API) or "anthropic"
+  string base_url = 2;     // empty = provider default
+  string model = 3;
+  string api_key_env = 4;  // NAME of the env var on the server holding the key
+  repeated string extra_triggers = 5;
+  uint32 concurrency = 6;  // 0 = default
+  uint32 max_tokens = 7;   // 0 = default
+}
+
+enum Severity {
+  INFO = 0;
+  LOW = 1;
+  MEDIUM = 2;
+  HIGH = 3;
+  CRITICAL = 4;
+}
+
+message Finding {
+  Severity severity = 1;
+  string rule = 2;
+  string title = 3;
+  string detail = 4;
+  string location = 5;
+}
+
+message Report {
+  string target = 1;
+  string kind = 2;
+  string verdict = 3;
+  uint32 risk_score = 4;
+  repeated Finding findings = 5;
+  repeated string notes = 6;
+}
